@@ -1,0 +1,79 @@
+openapi: 3.0.3
+
+info:
+  title: Classificador de chamados
+  version: 1.0.0
+
+paths:
+  /api/login:
+    get:
+     get:
+      summary: Entrar na conta de Usuário
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ nome, senha ]
+              properties:
+                nome: { type: string }
+                senha: { type: string }
+      responses:
+        '201': { sucesso: true, data: tipo_usuario }
+        '400': { sucesso: false, msg: Dados obrigatórios ausentes ou inválidos }
+        '404': { sucesso: false, description: Usuário não encontrado}
+        '500': { sucesso: false, description: Erro interno }
+        
+
+
+  /api/chamados:
+    post:
+      summary: Cria um novo chamado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usuario, descricao]
+              properties:
+                usuario: {type: string}
+                descricao: { type: string }
+      responses:
+          '201': { sucesso: true, msg: Chamado cadastrado com sucesso!}
+          '400': { sucesso: false, msg: Dados obrigatórios ausentes ou inválidos }
+    get:
+      summary: Retorna todos os chamados já cadastrados
+      responses:
+        '200': { sucesso: true, data: Array com todos os chamados }
+        '403': { sucesso: false, msg: Usuário não possui permissão de listar chamados }
+        '500': { sucesso: false, msg: Erro interno }
+  
+  /api/chamados/{id}:
+    patch: 
+      summary: Altera o status de um chamado
+      parameters:
+        name: id
+        in: path
+        required: true
+        schema: { type: integer }
+      responses:
+        '200': { sucesso: true, description: Status do chamado alterado com sucesso }
+        '403': { sucesso: false, msg: Usuário não possui permissão de alterar status de chamados }
+        '404': { sucesso: false, description: Chamado não encontrado}
+        '500': { sucesso: false, description: Erro interno }
+      
+  /api/chamados/status/{status}:
+    get:
+      summary: Lista chamados com um status específicos
+      parameters:
+        name: status
+        in: path
+        required: true
+        schema: { type: string }
+      responses:
+        '200': { sucesso: true, data: Array com os chamados com o status especificado }
+        '403': { sucesso: false, msg: Usuário não possui permissão de listar os chamados}
+        '404': { sucesso: false, description: Status não encontrado}
+        '500': { sucesso: false, description: Erro interno }
