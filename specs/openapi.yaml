@@ -1,35 +1,71 @@
 openapi: 3.0.3
 
 info:
-  title: Classificador de chamados
+  title: Classificador de Chamados API
   version: 1.0.0
+  description: Contrato REST para autenticação, abertura, triagem por IA e gestão de chamados de suporte.
 
 paths:
   /api/login:
-    get:
-     get:
-      summary: Entrar na conta de Usuário
+    post:
+      summary: Autentica um usuário no sistema
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [ nome, senha ]
+              required: [nome, senha]
               properties:
-                nome: { type: string }
-                senha: { type: string }
+                nome:
+                  type: string
+                  example: "adm"
+                senha:
+                  type: string
+                  example: "1234"
       responses:
-        '201': { sucesso: true, data: tipo_usuario }
-        '400': { sucesso: false, msg: Dados obrigatórios ausentes ou inválidos }
-        '404': { sucesso: false, description: Usuário não encontrado}
-        '500': { sucesso: false, description: Erro interno }
-        
-
+        '200':
+          description: Login realizado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sucesso, msg, data]
+                properties:
+                  sucesso:
+                    type: boolean
+                    example: true
+                  msg:
+                    type: string
+                    example: "Login realizado com sucesso!"
+                  data:
+                    type: object
+                    required: [tipo_usuario]
+                    properties:
+                      tipo_usuario:
+                        $ref: '#/components/schemas/TipoUsuario'
+        '400':
+          description: Dados obrigatórios ausentes ou inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+        '404':
+          description: Usuário não encontrado ou senha incorreta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+        '500':
+          description: Erro interno no servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
 
   /api/chamados:
     post:
-      summary: Cria um novo chamado
+      summary: Cria um novo chamado e classifica a prioridade via Gemini
       requestBody:
         required: true
         content:
@@ -38,50 +74,114 @@ paths:
               type: object
               required: [tipo_usuario, descricao]
               properties:
-                tipo_usuario: {type: string}
-                descricao: { type: string }
+                tipo_usuario:
+                  $ref: '#/components/schemas/TipoUsuario'
+                descricao:
+                  type: string
+                  minLength: 1
+                  example: "O sistema trava ao tentar emitir relatórios em PDF."
       responses:
-          '201': { sucesso: true, msg: Chamado cadastrado com sucesso!}
-          '400': { sucesso: false, msg: Dados obrigatórios ausentes ou inválidos }
+        '201':
+          description: Chamado cadastrado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sucesso, msg, data]
+                properties:
+                  sucesso:
+                    type: boolean
+                    example: true
+                  msg:
+                    type: string
+                    example: "Chamado cadastrado com sucesso!"
+                  data:
+                    $ref: '#/components/schemas/Chamado'
+        '400':
+          description: Dados obrigatórios ausentes ou inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+        '403':
+          description: Apenas usuários do tipo 'comum' podem abrir chamados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+        '500':
+          description: Erro interno no servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+
     get:
-      summary: Retorna chamados já cadastrados
+      summary: Lista os chamados cadastrados (restrito ao perfil adm)
       parameters:
+        - name: x-tipo-usuario
+          in: header
+          description: Perfil do usuário autenticado ('adm' ou 'comum')
+          required: true
+          schema:
+            $ref: '#/components/schemas/TipoUsuario'
         - name: status
           in: query
-          description: Status dos chamados recebidos
+          description: Filtra chamados pelo status atual
           required: false
           schema:
-            type: string
-            enum: [ PENDENTE, RESOLVIDO ]
-        - name: nivel_prioridade?
+            $ref: '#/components/schemas/StatusChamado'
+        - name: nivel_prioridade
           in: query
-          description: Nível de prioridade dos chamados recebidos
+          description: Filtra chamados pelo nível de prioridade
           required: false
           schema:
-            type: string
-            enum: [ BAIXO, MEDIO, ALTO, PENDENTE ]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [tipo_usuario]
-              properties:
-                tipo_usuario: { type: string }
+            $ref: '#/components/schemas/NivelPrioridade'
       responses:
-        '200': { sucesso: true, data: Array com todos os chamados }
-        '403': { sucesso: false, msg: Usuário não possui permissão de listar chamados }
-        '500': { sucesso: false, msg: Erro interno }
-  
+        '200':
+          description: Lista de chamados retornada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sucesso, data]
+                properties:
+                  sucesso:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Chamado'
+        '400':
+          description: Parâmetros de filtro ou cabeçalho inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+        '403':
+          description: Usuário não possui permissão para listar chamados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+        '500':
+          description: Erro interno no servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+
   /api/chamados/{id}:
-    patch: 
-      summary: Altera o status de um chamado
+    patch:
+      summary: Atualiza o status e/ou o nível de prioridade de um chamado
       parameters:
         - name: id
           in: path
           required: true
-          schema: { type: integer }
+          schema:
+            type: integer
+            example: 1
       requestBody:
         required: true
         content:
@@ -89,10 +189,95 @@ paths:
             schema:
               type: object
               required: [tipo_usuario]
+              minProperties: 2
               properties:
-                tipo_usuario: { type: string }
+                tipo_usuario:
+                  $ref: '#/components/schemas/TipoUsuario'
+                status:
+                  $ref: '#/components/schemas/StatusChamado'
+                nivel_prioridade:
+                  $ref: '#/components/schemas/NivelPrioridade'
       responses:
-        '200': { sucesso: true, description: Status do chamado alterado com sucesso }
-        '403': { sucesso: false, msg: Usuário não possui permissão de alterar status de chamados }
-        '404': { sucesso: false, description: Chamado não encontrado}
-        '500': { sucesso: false, description: Erro interno }
+        '200':
+          description: Chamado atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sucesso, msg, data]
+                properties:
+                  sucesso:
+                    type: boolean
+                    example: true
+                  msg:
+                    type: string
+                    example: "Chamado atualizado com sucesso!"
+                  data:
+                    $ref: '#/components/schemas/Chamado'
+        '400':
+          description: Dados inválidos ou nenhum campo de atualização informado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+        '403':
+          description: Usuário não possui permissão para alterar chamados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+        '404':
+          description: Chamado não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+        '500':
+          description: Erro interno no servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroPadrao'
+
+components:
+  schemas:
+    TipoUsuario:
+      type: string
+      enum: [comum, adm]
+
+    NivelPrioridade:
+      type: string
+      enum: [BAIXO, MEDIO, ALTO, PENDENTE]
+
+    StatusChamado:
+      type: string
+      enum: [PENDENTE, RESOLVIDO]
+
+    Chamado:
+      type: object
+      required: [id, descricao, nivel_prioridade, status]
+      properties:
+        id:
+          type: integer
+          example: 1
+        descricao:
+          type: string
+          example: "Erro ao acessar o módulo financeiro."
+        nivel_prioridade:
+          $ref: '#/components/schemas/NivelPrioridade'
+        status:
+          $ref: '#/components/schemas/StatusChamado'
+
+    ErroPadrao:
+      type: object
+      required: [sucesso, erro, msg]
+      properties:
+        sucesso:
+          type: boolean
+          example: false
+        erro:
+          type: string
+          example: "ACESSO_NEGADO"
+        msg:
+          type: string
+          example: "Usuário não possui permissão para executar esta ação."

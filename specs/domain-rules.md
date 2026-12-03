@@ -1,15 +1,21 @@
-# Especificação de domínio - Sistema de classificador de chamados por IA
+# Especificação de Domínio — Sistema Classificador de Chamados por IA
 
-## 1. Entidades:
-- **Usuário**: Possui `id`, `nome`, `senha` e `tipo_usuario`.
-- **Chamado**: Possui `id`, `descricao`, `data_criacao`, `nivel_prioridade` e `status`.
+## 1. Entidades
+- **Usuário (`usuarios`):** Possui `id`, `nome` (único), `senha` e `tipo_usuario` (`comum` ou `adm`).
+- **Chamado (`chamados`):** Possui `id`, `descricao`, `nivel_prioridade` (`BAIXO`, `MEDIO`, `ALTO` ou `PENDENTE`) e `status` (`PENDENTE` ou `RESOLVIDO`).
 
-## 2. Regras de Negócio (Invariáveis)
-* **RN01 - Apenas 2 usuários:** Como este sistema é apenas um MVP, existirão apenas 2 usuários, chamados 'usuário', com a senha '1234' e o tipo_usuario = 'comum', e o 'adm', com a senha '1234' e o tipo_usuario = 'adm';
-* **RN02 - Ciclo de vida dos chamados:* os chamados são criados pelo usuário comum, que conseguirá enviar a descrição de seu problema, após isso a API irá checar seu nível de prioridade e salvar num banco SQLite, enquanto o adm apenas irá ver a lista dos chamados, podendo editar o nível de prioridade e o status (alterando de pendente para resolvido);
-* **RN03 - Níveis de permissão dos usuários:** Usuários comuns apenas criam chamados, enquanto adm's podem listar chamados, alterar seu nível de prioridade e seu status;
-* **RN04 - Classificação via Inteligência Artifical:** O nível de prioridade de cada chamado deve ser classificado através do chamado da API do Gemini e, caso algo de errado ocorra, o chamado será salvo com a priodidade salva como `PENDENTE`;
-* **RN05 - Tratamento de erros:** Sempre que ouver algum erro na chamada da API do Gemini, o erro deve ser salvo em um arquivo de logs, em backend/logs/ para que seja consultado futuramente;
+## 2. Regras de Negócio (Invariantes)
+- **RN01 — Usuários Fixos do MVP:** Existem apenas 2 usuários pré-cadastrados no banco: `'usuário'` (senha `'1234'`, `tipo_usuario = 'comum'`) e `'adm'` (senha `'1234'`, `tipo_usuario = 'adm'`). No login (`POST /api/login`), se o nome não existir ou a senha divergir, retornar `404 Not Found`.
+- **RN02 — Ciclo de Vida dos Chamados:** Usuários do tipo `comum` enviam a descrição do problema (`POST /api/chamados`). O backend classifica a prioridade via Gemini e salva o registro no SQLite com `status = 'PENDENTE'`. Usuários do tipo `adm` listam os chamados (`GET /api/chamados`) e podem alterar `nivel_prioridade` e/ou `status` (`PATCH /api/chamados/{id}`).
+- **RN03 — Controle de Permissão:** Apenas `tipo_usuario = 'comum'` pode criar chamados (`POST /api/chamados`), e apenas `tipo_usuario = 'adm'` pode listar (`GET /api/chamados`) ou editar (`PATCH /api/chamados/{id}`). Qualquer tentativa fora do perfil permitido deve retornar `403 Forbidden`.
+- **RN04 — Classificação via Inteligência Artificial:** A definição de `nivel_prioridade` deve seguir estritamente as regras e o `responseSchema` definidos em `specs/ai-triage.spec.md`. Caso a chamada ao Gemini falhe por qualquer motivo, o chamado não deve ser rejeitado: ele deve ser salvo no SQLite com `nivel_prioridade = 'PENDENTE'` e `status = 'PENDENTE'`.
+- **RN05 — Auditoria de Erros da IA:** Sempre que houver falha na chamada da API do Gemini, o erro detalhado (timestamp ISO, modelo e mensagem) deve ser gravado no arquivo `backend/logs/gemini-errors.log`. O backend deve garantir que o diretório `backend/logs/` seja criado automaticamente caso ainda não exista.
 
-## 3. Padrão de Erros
-Em caso de erro na API, deve ser retornado um JSON no formato `{"erro": "CODIGO_DO_ERRO", "msg": "Descrição legível"}`
+## 3. Padrão de Erros da API
+Em caso de falha (`400`, `403`, `404` ou `500`), todas as rotas devem retornar JSON no formato unificado:
+```json
+{
+  "sucesso": false,
+  "erro": "CODIGO_DO_ERRO",
+  "msg": "Descrição legível do problema"
+}
