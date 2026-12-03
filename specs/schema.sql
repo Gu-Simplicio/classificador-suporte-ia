@@ -13,5 +13,5 @@ CREATE TABLE IF NOT EXISTS chamados(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     descricao TEXT NOT NULL,
     nivel_prioridade TEXT NOT NULL CHECK (nivel_prioridade = 'BAIXO' or nivel_prioridade = 'MEDIO' OR nivel_prioridade = 'ALTO' OR nivel_prioridade = 'PENDENTE'),
-    status TEXT NOT NULL CHECK (status = 'pendente' OR status = 'resolvido')
+    status TEXT NOT NULL CHECK (status = 'PENDENTE' OR status = 'RESOLVIDO') DEFAULT 'PENDENTE'
 );
