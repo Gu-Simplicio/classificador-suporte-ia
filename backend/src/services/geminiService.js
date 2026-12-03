@@ -7,7 +7,7 @@ const PRIMARY_MODEL = 'gemini-3.5-flash';
 const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 const MODELS = [PRIMARY_MODEL, FALLBACK_MODEL];
 const RETRY_DELAYS_MS = [1500, 3000];
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 50000;
 const RETRYABLE_STATUS_CODES = new Set([429, 503]);
 const responseSchema = {
   type: 'OBJECT',
