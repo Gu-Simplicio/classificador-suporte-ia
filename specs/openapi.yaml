@@ -36,9 +36,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [usuario, descricao]
+              required: [tipo_usuario, descricao]
               properties:
-                usuario: {type: string}
+                tipo_usuario: {type: string}
                 descricao: { type: string }
       responses:
           '201': { sucesso: true, msg: Chamado cadastrado com sucesso!}
@@ -58,6 +58,15 @@ paths:
         in: path
         required: true
         schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo_usuario]
+              properties:
+                tipo_usuario: { type: string }
       responses:
         '200': { sucesso: true, description: Status do chamado alterado com sucesso }
         '403': { sucesso: false, msg: Usuário não possui permissão de alterar status de chamados }
@@ -72,6 +81,15 @@ paths:
         in: path
         required: true
         schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo_usuario]
+              properties:
+                tipo_usuario: { type: string }
       responses:
         '200': { sucesso: true, data: Array com os chamados com o status especificado }
         '403': { sucesso: false, msg: Usuário não possui permissão de listar os chamados}
