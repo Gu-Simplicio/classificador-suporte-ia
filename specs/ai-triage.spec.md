@@ -1,6 +1,7 @@
 # Especificação do Agente de Triagem — Gemini API
 
 ## 1. Configuração do SDK e Modelos
+- **Chave de API:** será salva em um .gitignore dentro de backend/
 - **Biblioteca Oficial:** `@google/genai` (Node.js) lendo `GEMINI_API_KEY` do ambiente.
 - **Modelo Principal:** `gemini-3.5-flash`
 - **Modelo Reserva (Fallback):** `gemini-3.5-flash-lite` (acionado automaticamente em erros HTTP `429` ou `503`, com até 2 tentativas por modelo e espera progressiva de `1500ms` e `3000ms`).
