@@ -5,5 +5,5 @@ Antes de criar ou alterar qualquer arquivo, leia obrigatoriamente todos os contr
 - `specs/schema.sql` (banco SQLite)
 - `specs/openapi.yaml` (rotas e payloads)
 - `specs/ai-triage.spec.md` (integração Gemini)
-- `specs/api-spec.md` (arquitetura backend)
+- `specs/backend-spec.md` (arquitetura backend)
 - `specs/ui-spec.md` (arquitetura frontend)
