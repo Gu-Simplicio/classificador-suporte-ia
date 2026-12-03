@@ -44,7 +44,31 @@ paths:
           '201': { sucesso: true, msg: Chamado cadastrado com sucesso!}
           '400': { sucesso: false, msg: Dados obrigatórios ausentes ou inválidos }
     get:
-      summary: Retorna todos os chamados já cadastrados
+      summary: Retorna chamados já cadastrados
+      parameters:
+        - name: status
+          in: query
+          description: Status dos chamados recebidos
+          required: false
+          schema:
+            type: string
+            enum: [ PENDENTE, RESOLVIDO ]
+        - name: nivel_prioridade?
+          in: query
+          description: Nível de prioridade dos chamados recebidos
+          required: false
+          schema:
+            type: string
+            enum: [ BAIXO, MEDIO, ALTO, PENDENTE ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo_usuario]
+              properties:
+                tipo_usuario: { type: string }
       responses:
         '200': { sucesso: true, data: Array com todos os chamados }
         '403': { sucesso: false, msg: Usuário não possui permissão de listar chamados }
@@ -54,10 +78,10 @@ paths:
     patch: 
       summary: Altera o status de um chamado
       parameters:
-        name: id
-        in: path
-        required: true
-        schema: { type: integer }
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
       requestBody:
         required: true
         content:
@@ -71,27 +95,4 @@ paths:
         '200': { sucesso: true, description: Status do chamado alterado com sucesso }
         '403': { sucesso: false, msg: Usuário não possui permissão de alterar status de chamados }
         '404': { sucesso: false, description: Chamado não encontrado}
-        '500': { sucesso: false, description: Erro interno }
-      
-  /api/chamados/status/{status}:
-    get:
-      summary: Lista chamados com um status específicos
-      parameters:
-        name: status
-        in: path
-        required: true
-        schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [tipo_usuario]
-              properties:
-                tipo_usuario: { type: string }
-      responses:
-        '200': { sucesso: true, data: Array com os chamados com o status especificado }
-        '403': { sucesso: false, msg: Usuário não possui permissão de listar os chamados}
-        '404': { sucesso: false, description: Status não encontrado}
         '500': { sucesso: false, description: Erro interno }
