@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/dist
+**/logs
+**/database.sqlite
+**/database.sqlite-*
+**/.env
+**/.env.*
+!**/.env.example
